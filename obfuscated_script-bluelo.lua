@@ -854,7 +854,7 @@ add_slider("Ball speed", 0.5, 15, state.speed,
     function(v) state.speed = v end)
 
 do -- drive pad (directional buttons, ball control)
-    local row, rs = card(104)
+    local row, rs = card(116)
     hover_row(row, rs, row)
     local lbl = new_label(row, "DRIVE PAD", 10, C.sub, Enum.TextXAlignment.Center)
     lbl.Position = UDim2.new(0, 66, 0, 4)
@@ -904,12 +904,12 @@ do -- drive pad (directional buttons, ball control)
         end)
     end
 
-    hold_btn("FWD",   110, 22, 44, 40, Vector3.new(0, 0, -1))
-    hold_btn("BACK",  110, 64, 44, 40, Vector3.new(0, 0, 1))
-    hold_btn("LEFT",   10, 38, 44, 40, Vector3.new(-1, 0, 0))
-    hold_btn("RIGHT", 178, 38, 44, 40, Vector3.new(1, 0, 0))
-    hold_btn("UP",    222, 22, 42, 40, Vector3.new(0, 1, 0))
-    hold_btn("DOWN",  222, 64, 42, 40, Vector3.new(0, -1, 0))
+    hold_btn("FWD",   104, 8,  44, 36, Vector3.new(0, 0, -1))
+    hold_btn("LEFT",   10, 48, 44, 36, Vector3.new(-1, 0, 0))
+    hold_btn("RIGHT", 198, 48, 44, 36, Vector3.new(1, 0, 0))
+    hold_btn("BACK",  104, 88, 44, 36, Vector3.new(0, 0, 1))
+    hold_btn("UP",    252, 8,  40, 36, Vector3.new(0, 1, 0))
+    hold_btn("DOWN",  252, 88, 40, 36, Vector3.new(0, -1, 0))
 end
 
 camlock_set = add_toggle("Camera follows ball", false, function(v)
