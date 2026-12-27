@@ -857,23 +857,23 @@ do -- drive pad (directional buttons, ball control)
     local row, rs = card(104)
     hover_row(row, rs, row)
     local lbl = new_label(row, "DRIVE PAD", 10, C.sub, Enum.TextXAlignment.Center)
-    lbl.Position = UDim2.new(0, 66, 0, 22)
-    lbl.Size = UDim2.new(0, 66, 0, 32)
+    lbl.Position = UDim2.new(0, 66, 0, 4)
+    lbl.Size = UDim2.new(0, 66, 0, 16)
     lbl.Font = Enum.Font.GothamBold
 
-    local function hold_btn(text, x, y, w, vec)
+    local function hold_btn(text, x, y, s, h, vec)
         local holder = make("Frame", {
-            Size = UDim2.new(0, w, 0, 34), Position = UDim2.new(0, x, 0, y),
+            Size = UDim2.new(0, s, 0, h), Position = UDim2.new(0, x, 0, y),
             BackgroundTransparency = 1, ClipsDescendants = true,
         }, row)
-        round(holder, 9)
+        round(holder, 8)
         local fill = make("Frame", {
             Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 1,
         }, holder)
         local g = make("UIGradient", { Color = ColorSequence.new(C.deep, C.accent) }, fill)
         local b = make("TextButton", {
             Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = text,
-            TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 12,
+            TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 11,
             AutoButtonColor = false, ZIndex = 3,
         }, holder)
 
@@ -904,12 +904,12 @@ do -- drive pad (directional buttons, ball control)
         end)
     end
 
-    hold_btn("FWD",   100, 26, 64, Vector3.new(0, 0, -1))
-    hold_btn("LEFT",   14, 62, 56, Vector3.new(-1, 0, 0))
-    hold_btn("RIGHT", 182, 62, 56, Vector3.new(1, 0, 0))
-    hold_btn("BACK",  100, 72, 64, Vector3.new(0, 0, 1))
-    hold_btn("UP",    196, 26, 52, Vector3.new(0, 1, 0))
-    hold_btn("DOWN",  196, 64, 52, Vector3.new(0, -1, 0))
+    hold_btn("FWD",   110, 22, 44, 40, Vector3.new(0, 0, -1))
+    hold_btn("BACK",  110, 64, 44, 40, Vector3.new(0, 0, 1))
+    hold_btn("LEFT",   10, 38, 44, 40, Vector3.new(-1, 0, 0))
+    hold_btn("RIGHT", 178, 38, 44, 40, Vector3.new(1, 0, 0))
+    hold_btn("UP",    222, 22, 42, 40, Vector3.new(0, 1, 0))
+    hold_btn("DOWN",  222, 64, 42, 40, Vector3.new(0, -1, 0))
 end
 
 camlock_set = add_toggle("Camera follows ball", false, function(v)
