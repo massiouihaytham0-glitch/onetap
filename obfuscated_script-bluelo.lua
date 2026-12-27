@@ -877,9 +877,7 @@ do -- drive pad (directional buttons, ball control)
             AutoButtonColor = false, ZIndex = 3,
         }, holder)
 
-        local pressed = false
         local function set_pressed(v)
-            pressed = v and true or false
             animate(g, 0.15, { Rotation = v and 25 or 0 })
             animate(fill, 0.12, { BackgroundTransparency = v and 0.15 or 0 })
             b.TextColor3 = v and C.accent2 or WHITE
@@ -894,12 +892,15 @@ do -- drive pad (directional buttons, ball control)
             set_pressed(true)
             state.held[b] = vec
             ripple(holder)
-        end)
-        bind(b.InputEnded, function(input)
-            if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
-                set_pressed(false)
-                state.held[b] = nil
-            end
+            local c
+            c = input.Changed:Connect(function()
+                local st = input.UserInputState
+                if st == Enum.UserInputState.End or st == Enum.UserInputState.Cancel then
+                    set_pressed(false)
+                    state.held[b] = nil
+                    c:Disconnect()
+                end
+            end)
         end)
     end
 
