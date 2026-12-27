@@ -27,9 +27,9 @@ local cfg = {
     boost = false,   -- FPS boost
     antiAfk = true,  -- stop Roblox from kicking you for being idle
     autoKick = false,   -- leave the server when it has more than autoKickLimit players
-    autoKickLimit = 3,  -- kick yourself once player count exceeds this
+    autoKickLimit = 3,  -- kick yourself once OTHER players exceed this (you don't count)
     autoHop = false,    -- teleport to a small server instead of kicking when full
-    autoHopLimit = 3,   -- hop to a server with fewer than this many players already (you count as +1)
+    autoHopLimit = 3,   -- hop when OTHER players exceed this (you don't count)
     autoExecute = false,-- re-run this script on the new server after hop
     -- Auto Reload
     reload = false,
@@ -1400,7 +1400,7 @@ local function hopToSmallServer()
     for _, s in ipairs(data.data) do
         local p = s.playing or s.playerCount or 0
         local id = s.id
-        if type(id) == "string" and id ~= game.JobId and p < limit and p < bestPlayers then
+        if type(id) == "string" and id ~= game.JobId and p <= limit and p < bestPlayers then
             best, bestPlayers = id, p
         end
     end
@@ -1459,21 +1459,25 @@ end
 -- Leaves the server (self-kick) once the player count exceeds the limit.
 -- A client can only kick itself; other players can only be kicked by the server.
 local function checkAutoKick()
-    local n = #Players:GetPlayers()
+    -- count other players only; you don't count toward the limit
+    local n = 0
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p ~= player then n += 1 end
+    end
     -- hop first (works even if auto kick is off)
     if cfg.autoHop and n > cfg.autoHopLimit then
         if hopToSmallServer() then
-            setStatus("auto hop: " .. n .. " players")
+            setStatus("auto hop: " .. n .. " others")
             return
         end
         setStatus("auto hop: no server found")
     end
     -- fall back to kick
     if cfg.autoKick and n > cfg.autoKickLimit then
-        setStatus("auto kick: " .. n .. " players (limit " .. cfg.autoKickLimit .. ")")
-        toast("auto kick: server full (" .. n .. " players)")
+        setStatus("auto kick: " .. n .. " others (limit " .. cfg.autoKickLimit .. ")")
+        toast("auto kick: " .. n .. " others")
         task.delay(0.5, function()
-            pcall(function() player:Kick("Auto-kick: " .. n .. " players in server (limit " .. cfg.autoKickLimit .. ")") end)
+            pcall(function() player:Kick("Auto-kick: " .. n .. " others (limit " .. cfg.autoKickLimit .. ")") end)
         end)
     end
 end
