@@ -29,7 +29,7 @@ local cfg = {
     autoKick = false,   -- leave the server when it has more than autoKickLimit players
     autoKickLimit = 3,  -- kick yourself once player count exceeds this
     autoHop = false,    -- teleport to a small server instead of kicking when full
-    autoHopLimit = 3,   -- hop to a server with this many players or fewer
+    autoHopLimit = 3,   -- hop to a server with fewer than this many players already (you count as +1)
     autoExecute = false,-- re-run this script on the new server after hop
     -- Auto Reload
     reload = false,
@@ -1384,8 +1384,11 @@ end
 -- picks the least-populated server under the limit that isn't the one we're on.
 -- A client can't force other players anywhere; this only moves the local player.
 local hopping = false
+local lastHopT = 0
+local HOP_COOLDOWN = 15
 local function hopToSmallServer()
     if hopping then return false end
+    if tick() - lastHopT < HOP_COOLDOWN then return false end
     local placeId = game.PlaceId
     local url = string.format("https://games.roblox.com/v1/games/%d/servers/Public?sortOrder=Asc&limit=100", placeId)
     local body = fetchBody(url)
@@ -1397,12 +1400,13 @@ local function hopToSmallServer()
     for _, s in ipairs(data.data) do
         local p = s.playing or s.playerCount or 0
         local id = s.id
-        if type(id) == "string" and id ~= game.JobId and p <= limit and p < bestPlayers then
+        if type(id) == "string" and id ~= game.JobId and p < limit and p < bestPlayers then
             best, bestPlayers = id, p
         end
     end
     if not best then return false end
     hopping = true
+    lastHopT = tick()
     setStatus("auto hop: " .. bestPlayers .. " players")
     toast("auto hop: to " .. bestPlayers .. "-player server")
 
