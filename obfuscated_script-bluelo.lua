@@ -141,7 +141,6 @@ local state = {
     lock_drag = false,
     target = nil, -- Player or nil = nearest to me
     held = {},    -- [button] = Vector3 (drive pad)
-    joy_dir = Vector3.new(0, 0, 0),
 }
 
 local conns = {}
@@ -854,109 +853,62 @@ add_slider("Ball speed", 0.5, 15, state.speed,
     function(v) return tostring(math.floor(v * 10 + 0.5)) end,
     function(v) state.speed = v end)
 
-do -- joystick drive pad (replaces directional buttons)
+do -- drive pad (directional buttons, ball control)
     local row, rs = card(104)
     hover_row(row, rs, row)
-    local lbl = new_label(row, "JOYSTICK", 10, C.sub, Enum.TextXAlignment.Center)
-    lbl.Position = UDim2.new(0, 66, 0, 34)
+    local lbl = new_label(row, "DRIVE PAD", 10, C.sub, Enum.TextXAlignment.Center)
+    lbl.Position = UDim2.new(0, 66, 0, 22)
     lbl.Size = UDim2.new(0, 66, 0, 32)
     lbl.Font = Enum.Font.GothamBold
 
-    local base = make("Frame", {
-        Size = UDim2.new(0, 92, 0, 92), Position = UDim2.new(0, 94, 0, 22),
-        BackgroundColor3 = C.off, BorderSizePixel = 0, Active = true,
-    }, row)
-    round(base, 46)
-    local base_dot = make("Frame", {
-        Size = UDim2.new(0, 6, 0, 6), Position = UDim2.new(0.5, -3, 0.5, -3),
-        BackgroundColor3 = C.sub, BorderSizePixel = 0, BackgroundTransparency = 0.5,
-    }, base)
-    round(base_dot, 1000)
-    local knob = make("Frame", {
-        Size = UDim2.new(0, 26, 0, 26), Position = UDim2.new(0.5, -13, 0.5, -13),
-        BackgroundColor3 = C.accent, BorderSizePixel = 0,
-    }, base)
-    round(knob, 1000)
-    make("UIStroke", { Color = WHITE, Thickness = 1, Transparency = 0.2 }, knob)
-
-    state.joy_dir = Vector3.new(0, 0, 0)
-    local joy_active = false
-
-    local function update_joy(pos)
-        local center = base.AbsolutePosition + base.AbsoluteSize / 2
-        local radius = base.AbsoluteSize.X / 2
-        local d = pos - center
-        local mag = d.Magnitude
-        local clamped
-        if mag > 0 then
-            clamped = d.Unit * math.min(mag, radius)
-        else
-            clamped = Vector3.new(0, 0, 0)
-        end
-        local rel = clamped / radius
-        knob.Position = UDim2.new(0.5, clamped.X, 0.5, clamped.Y)
-        state.joy_dir = Vector3.new(rel.X, 0, -rel.Y)
-    end
-
-    local function reset_joy()
-        knob.Position = UDim2.new(0.5, -13, 0.5, -13)
-        state.joy_dir = Vector3.new(0, 0, 0)
-        joy_active = false
-    end
-
-    base.InputBegan:Connect(function(input)
-        if state.magnet or state.pass then
-            toast("turn off magnet / pass to drive")
-            return
-        end
-        if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
-            joy_active = true
-            update_joy(input.Position)
-        end
-    end)
-
-    base.InputChanged:Connect(function(input)
-        if not joy_active then return end
-        if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseMovement then
-            update_joy(input.Position)
-        end
-    end)
-
-    base.InputEnded:Connect(function(input)
-        if not joy_active then return end
-        if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
-            reset_joy()
-        end
-    end)
-
-    local function hold_btn(text, x, y, vec)
-        local b = make("TextButton", {
-            Size = UDim2.new(0, 52, 0, 32), Position = UDim2.new(0, x, 0, y),
-            BackgroundColor3 = C.off, BorderSizePixel = 0, Text = text,
-            TextColor3 = C.text, Font = Enum.Font.GothamBold, TextSize = 11,
-            AutoButtonColor = false,
+    local function hold_btn(text, x, y, w, vec)
+        local holder = make("Frame", {
+            Size = UDim2.new(0, w, 0, 34), Position = UDim2.new(0, x, 0, y),
+            BackgroundTransparency = 1, ClipsDescendants = true,
         }, row)
-        round(b, 7)
+        round(holder, 9)
+        local fill = make("Frame", {
+            Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 1,
+        }, holder)
+        local g = make("UIGradient", { Color = ColorSequence.new(C.deep, C.accent) }, fill)
+        local b = make("TextButton", {
+            Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = text,
+            TextColor3 = WHITE, Font = Enum.Font.GothamBold, TextSize = 12,
+            AutoButtonColor = false, ZIndex = 3,
+        }, holder)
+
+        local pressed = false
+        local function set_pressed(v)
+            pressed = v and true or false
+            animate(g, 0.15, { Rotation = v and 25 or 0 })
+            animate(fill, 0.12, { BackgroundTransparency = v and 0.15 or 0 })
+            b.TextColor3 = v and C.accent2 or WHITE
+        end
+
         bind(b.InputBegan, function(input)
             if not is_press(input) then return end
             if state.magnet or state.pass then
                 toast("turn off magnet / pass to drive")
                 return
             end
+            set_pressed(true)
             state.held[b] = vec
-            animate(b, 0.15, { BackgroundColor3 = C.accent })
-            local c
-            c = input.Changed:Connect(function()
-                if input.UserInputState == Enum.UserInputState.End then
-                    state.held[b] = nil
-                    animate(b, 0.15, { BackgroundColor3 = C.off })
-                    c:Disconnect()
-                end
-            end)
+            ripple(holder)
+        end)
+        bind(b.InputEnded, function(input)
+            if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+                set_pressed(false)
+                state.held[b] = nil
+            end
         end)
     end
-    hold_btn("UP",  196, 32,  Vector3.new(0, 1, 0))
-    hold_btn("DOWN", 196, 70,  Vector3.new(0, -1, 0))
+
+    hold_btn("FWD",   100, 26, 64, Vector3.new(0, 0, -1))
+    hold_btn("LEFT",   14, 62, 56, Vector3.new(-1, 0, 0))
+    hold_btn("RIGHT", 182, 62, 56, Vector3.new(1, 0, 0))
+    hold_btn("BACK",  100, 72, 64, Vector3.new(0, 0, 1))
+    hold_btn("UP",    196, 26, 52, Vector3.new(0, 1, 0))
+    hold_btn("DOWN",  196, 64, 52, Vector3.new(0, -1, 0))
 end
 
 camlock_set = add_toggle("Camera follows ball", false, function(v)
@@ -1150,10 +1102,9 @@ bind(RunService.Heartbeat, function()
         if not ready then return end
         last_action = now
         push_ball_to_target(ball, root)
-    elseif next(state.held) or state.joy_dir.Magnitude > 0 then
+    elseif next(state.held) then
         local dir = Vector3.new(0, 0, 0)
         for _, v in pairs(state.held) do dir += v end
-        dir += state.joy_dir
         local cam = Workspace.CurrentCamera
         if cam then
             local cf = cam.CFrame
