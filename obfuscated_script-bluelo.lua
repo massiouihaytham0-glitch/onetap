@@ -864,7 +864,7 @@ do -- joystick drive pad (replaces directional buttons)
 
     local base = make("Frame", {
         Size = UDim2.new(0, 92, 0, 92), Position = UDim2.new(0, 94, 0, 22),
-        BackgroundColor3 = C.off, BorderSizePixel = 0,
+        BackgroundColor3 = C.off, BorderSizePixel = 0, Active = true,
     }, row)
     round(base, 46)
     local base_dot = make("Frame", {
@@ -915,14 +915,14 @@ do -- joystick drive pad (replaces directional buttons)
         end
     end)
 
-    bind(UserInputService.InputChanged, function(input)
+    base.InputChanged:Connect(function(input)
         if not joy_active then return end
         if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseMovement then
             update_joy(input.Position)
         end
     end)
 
-    bind(UserInputService.InputEnded, function(input)
+    base.InputEnded:Connect(function(input)
         if not joy_active then return end
         if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
             reset_joy()
